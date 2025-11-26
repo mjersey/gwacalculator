@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GWA Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body class="min-h-screen flex flex-col bg-white text-gray-800 lg:h-screen lg:overflow-hidden">
+
+    <!-- Header -->
+    <header class="w-full px-8 py-4 flex justify-between items-center text-sm font-medium text-gray-800 bg-transparent shrink-0">
+        <div id="current-date">Nov 24. 12:09 AM</div>
+        <button onclick="openUserGuide()" class="text-gray-500 hover:text-yellow-500 transition-colors" title="User Guide">
+            <i class="fas fa-question-circle text-xl"></i>
+        </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 pb-4 relative bg-transparent h-full overflow-y-auto custom-scrollbar">
+        <div class="flex flex-col lg:flex-row items-center justify-center gap-8 h-full max-w-7xl mx-auto">
+            
+            <!-- LEFT COLUMN (Intro / Illustration) -->
+            <div class="hidden lg:flex w-5/12 flex-col items-center text-center space-y-4 justify-center shrink-0">
+                <h1 class="text-4xl font-bold uppercase text-gray-900">GWA Calculator</h1>
+                <p class="text-lg text-gray-700 max-w-md leading-tight">Hey bestie! Curious how your GWA is looking this semester? Drop your grades, let the calculator do the work!</p>
+                <div class="relative z-10 mt-4">
+                   <img src="images/gwa.png" alt="Students" class="w-full max-w-sm mx-auto object-contain" onerror="this.src='https://placehold.co/400x400/png?text=Image+Not+Found';">
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN (Calculator App) -->
+            <div class="w-full lg:w-7/12 flex flex-col justify-center relative z-10">
+                <div class="w-full max-w-xl mx-auto p-2">
+                    
+                    <div class="text-center mb-4">
+                        <h2 class="text-2xl font-bold text-gray-900">calculate your grades!</h2>
+                    </div>
+
+                    <!-- Tabs -->
+                    <div class="flex border-b border-gray-200 mb-4 w-full relative z-30">
+                        <div id="tab-gwa" class="flex-1 text-center py-2 tab-active text-sm transition-all duration-200" onclick="switchTab('gwa')">Calculate GWA</div>
+                        <div id="tab-simulator" class="flex-1 text-center py-2 tab-inactive text-sm transition-all duration-200" onclick="switchTab('simulator')">Simulator</div>
+                        <div id="tab-breakdown" class="flex-1 text-center py-2 tab-inactive text-sm transition-all duration-200" onclick="switchTab('breakdown')">Calculate Per Course</div>
+                    </div>
+
+                    <!-- VIEW: CALCULATOR (GWA Tab) -->
+                    <div id="view-calculator" class="fade-in-section relative z-20">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 gap-3 sm:gap-2">
+                            <div class="relative w-full sm:w-auto">
+                                <select id="grade-type" onchange="updateInputType()" class="w-full sm:min-w-[160px] appearance-none bg-white border border-gray-300 text-gray-700 py-2 px-4 pr-10 rounded-lg text-sm focus:outline-none focus:border-yellow-400 shadow-sm cursor-pointer">
+                                    <option value="numeric">Numeric</option>
+                                    <option value="percentage">Percentage</option>
+                                    <option value="letter">Letter</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
+                                    <i class="fas fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between w-full sm:w-auto gap-4">
+                                <div id="grading-system-container" class="flex items-center gap-3 text-sm transition-opacity duration-200">
+                                    <span class="text-xs font-bold uppercase text-gray-500 mr-1">Highest:</span>
+                                    <label class="flex items-center cursor-pointer gap-1 hover:text-yellow-600">
+                                        <input type="radio" name="grading_system" value="low-is-high" checked onchange="updateSystemUI()">
+                                        <span class="font-medium">1.0</span>
+                                    </label>
+                                    <label class="flex items-center cursor-pointer gap-1 hover:text-yellow-600">
+                                        <input type="radio" name="grading_system" value="high-is-high" onchange="updateSystemUI()">
+                                        <span class="font-medium">4.0</span>
+                                    </label>
+                                </div>
+                                <button onclick="addRow('calculator')" class="btn-add shadow-sm" title="Add Course">
+                                    <i class="fas fa-plus text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="grid grid-cols-12 gap-4 bg-black text-white p-3 text-sm font-semibold rounded-t-lg">
+                                <div class="col-span-4 pl-2">Course</div>
+                                <div class="col-span-3 text-center">Units</div>
+                                <div class="col-span-3 text-center">Grade</div>
+                                <div class="col-span-2"></div>
+                            </div>
+                            
+                            <div id="calc-rows" class="p-3 space-y-3 max-h-[170px] overflow-y-auto custom-scrollbar bg-white border-b border-l border-r border-gray-100 rounded-b-lg">
+                                 <div class="grid grid-cols-12 gap-4 items-center course-row">
+                                    <div class="col-span-4"><input type="text" placeholder="Course 1" class="input-field text-sm"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="3.0" class="input-field text-center units-input text-sm" min="0" onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || event.charCode == 46" oninput="validateUnitsInput(this)"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="1.0" class="input-field text-center grade-input text-sm" min="0" onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || event.charCode == 46" oninput="validateGradeInput(this)"></div>
+                                    <div class="col-span-2 flex justify-center"><button onclick="deleteRow(this)" class="btn-delete shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button></div>
+                                </div>
+                                <div class="grid grid-cols-12 gap-4 items-center course-row">
+                                    <div class="col-span-4"><input type="text" placeholder="Course 2" class="input-field text-sm"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="3.0" class="input-field text-center units-input text-sm" min="0" onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || event.charCode == 46" oninput="validateUnitsInput(this)"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="1.25" class="input-field text-center grade-input text-sm" min="0" onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || event.charCode == 46" oninput="validateGradeInput(this)"></div>
+                                    <div class="col-span-2 flex justify-center"><button onclick="deleteRow(this)" class="btn-delete shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button></div>
+                                </div>
+                                <div class="grid grid-cols-12 gap-4 items-center course-row">
+                                    <div class="col-span-4"><input type="text" placeholder="Course 3" class="input-field text-sm"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="3.0" class="input-field text-center units-input text-sm" min="0" onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || event.charCode == 46" oninput="validateUnitsInput(this)"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="1.50" class="input-field text-center grade-input text-sm" min="0" onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || event.charCode == 46" oninput="validateGradeInput(this)"></div>
+                                    <div class="col-span-2 flex justify-center"><button onclick="deleteRow(this)" class="btn-delete shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="calculateGWA()" class="btn-calculate w-full py-3.5 rounded-full text-lg shadow-lg hover:shadow-xl transition-all">Calculate</button>
+                    </div>
+
+                    <!-- VIEW: SIMULATOR -->
+                    <div id="view-simulator" class="hidden fade-in-section relative z-20">
+                        
+                        <!-- Simulator Controls -->
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3 gap-3 sm:gap-2">
+                            <div class="relative w-full sm:w-auto">
+                                 <select id="sim-grade-type" onchange="updateSimInputType()" class="w-full sm:min-w-[160px] appearance-none bg-white border border-gray-300 text-gray-700 py-2 px-4 pr-10 rounded-lg text-sm focus:outline-none focus:border-yellow-400 shadow-sm cursor-pointer">
+                                    <option value="numeric">Numeric</option>
+                                    <option value="percentage">Percentage</option>
+                                    <option value="letter">Letter</option>
+                                </select>
+                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
+                                    <i class="fas fa-chevron-down text-xs"></i>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between w-full sm:w-auto gap-4">
+                                <div id="sim-grading-system-container" class="flex items-center gap-3 text-sm">
+                                    <span class="text-xs font-bold uppercase text-gray-500 mr-1">Highest:</span>
+                                    <label class="flex items-center cursor-pointer gap-1 hover:text-yellow-600">
+                                        <input type="radio" name="sim_grading_system" value="low-is-high" checked onchange="updateSimTargets()">
+                                        <span class="font-medium">1.0</span>
+                                    </label>
+                                    <label class="flex items-center cursor-pointer gap-1 hover:text-yellow-600">
+                                        <input type="radio" name="sim_grading_system" value="high-is-high" onchange="updateSimTargets()">
+                                        <span class="font-medium">4.0</span>
+                                    </label>
+                                </div>
+                                <button onclick="addRow('simulator')" class="btn-add shadow-sm" title="Add Course">
+                                    <i class="fas fa-plus text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Simulator Table -->
+                        <div class="mb-2">
+                            <div class="grid grid-cols-12 gap-4 bg-black text-white p-3 text-sm font-semibold rounded-t-lg">
+                                <div class="col-span-6 pl-2">Course</div>
+                                <div class="col-span-4 text-center">Grade</div>
+                                <div class="col-span-2"></div>
+                            </div>
+                            
+                            <div id="sim-rows" class="p-3 space-y-3 max-h-[170px] overflow-y-auto custom-scrollbar bg-white border-b border-l border-r border-gray-100 rounded-b-lg">
+                                 <div class="grid grid-cols-12 gap-4 items-center sim-row">
+                                    <div class="col-span-6"><input type="text" placeholder="New Course" class="input-field text-sm"></div>
+                                    <div class="col-span-4"><input type="number" placeholder="" class="input-field text-center text-sm sim-grade-input" step="0.25" onkeypress="return (event.charCode >= 48 && event.charCode <= 57) || event.charCode == 46" oninput="validateGradeInput(this)"></div>
+                                    <div class="col-span-2 flex justify-center"><button onclick="deleteRow(this)" class="btn-delete shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Target Inputs -->
+                        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 px-1">
+                            <!-- Target Standing -->
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold uppercase text-gray-400 tracking-wider">Target Standing:</span>
+                                <div class="relative group">
+                                    <select id="honor-target" onchange="updateRequiredGWA()" class="appearance-none bg-transparent text-gray-800 font-normal py-1 pr-6 pl-2 text-sm focus:outline-none cursor-pointer border-b border-gray-300 hover:border-yellow-400">
+                                        <option value="1.75">Dean's Lister</option>
+                                        <option value="1.20">President's Lister</option>
+                                        <option value="1.75">Cum Laude</option>
+                                        <option value="1.45">Magna Cum Laude</option>
+                                        <option value="1.20">Summa Cum Laude</option>
+                                    </select>
+                                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center text-gray-400 group-hover:text-yellow-500">
+                                        <i class="fas fa-chevron-down text-[10px]"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Required GWA -->
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold uppercase text-gray-400 tracking-wider">Required GWA:</span>
+                                <div class="relative">
+                                    <input type="number" id="required-gwa" value="1.75" step="0.01" class="w-16 bg-transparent text-center text-sm font-normal text-gray-800 focus:outline-none border-b border-gray-300 hover:border-yellow-400 py-1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="calculateSimulation()" class="btn-calculate w-full py-3.5 rounded-full text-lg shadow-lg hover:shadow-xl transition-all">Simulate</button>
+                    </div>
+
+                    <!-- VIEW: BREAKDOWN -->
+                    <div id="view-breakdown" class="hidden fade-in-section relative z-20">
+                        <div class="flex flex-col sm:flex-row items-end gap-3 mb-6">
+                            <div class="w-full sm:flex-grow">
+                                <label class="block text-xs font-bold uppercase text-gray-500 mb-1 ml-1">Course Code</label>
+                                <input type="text" id="bd-course-code" placeholder="e.g., IT 101" class="input-field h-10 w-full">
+                            </div>
+                            <div class="flex w-full sm:w-auto gap-3 items-end">
+                                <div class="flex-grow sm:w-32">
+                                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1 ml-1">Passing</label>
+                                    <select id="bd-passing" class="input-field cursor-pointer h-10 appearance-none w-full">
+                                        <option value="60">60%</option>
+                                        <option value="70">70%</option>
+                                    </select>
+                                </div>
+                                <div class="flex-none pb-[2px]">
+                                    <button onclick="addRow('breakdown')" class="btn-add shadow-sm shrink-0 h-10 w-10 text-base" title="Add Category">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Breakdown Table -->
+                        <div class="mb-5">
+                            <div class="grid grid-cols-12 gap-2 bg-black text-white p-3 text-sm font-semibold rounded-t-lg">
+                                <div class="col-span-4 pl-2">Category</div>
+                                <div class="col-span-3 text-center">Weight %</div>
+                                <div class="col-span-3 text-center">Grade</div>
+                                <div class="col-span-2"></div>
+                            </div>
+                            
+                            <div id="bd-rows" class="p-3 space-y-3 max-h-[170px] overflow-y-auto custom-scrollbar bg-white border-b border-l border-r border-gray-100 rounded-b-lg">
+                                 <div class="grid grid-cols-12 gap-2 items-center bd-row">
+                                    <div class="col-span-4"><input type="text" placeholder="Quizzes" class="input-field text-sm"></div>
+                                    <div class="col-span-3">
+                                        <input type="number" placeholder="30" class="input-field text-center bd-weight text-sm" oninput="validateWeightInput(this)">
+                                    </div>
+                                    <div class="col-span-3">
+                                        <input type="number" placeholder="95" class="input-field text-center bd-grade text-sm" oninput="validateWeightInput(this)">
+                                    </div>
+                                    <div class="col-span-2 flex justify-center"><button onclick="deleteRow(this)" class="btn-delete shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button></div>
+                                </div>
+                                <div class="grid grid-cols-12 gap-2 items-center bd-row">
+                                    <div class="col-span-4"><input type="text" placeholder="Midterm" class="input-field text-sm"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="25" class="input-field text-center bd-weight text-sm" oninput="validateWeightInput(this)"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="92" class="input-field text-center bd-grade text-sm" oninput="validateWeightInput(this)"></div>
+                                    <div class="col-span-2 flex justify-center"><button onclick="deleteRow(this)" class="btn-delete shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button></div>
+                                </div>
+                                <div class="grid grid-cols-12 gap-2 items-center bd-row">
+                                    <div class="col-span-4"><input type="text" placeholder="Finals" class="input-field text-sm"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="25" class="input-field text-center bd-weight text-sm" oninput="validateWeightInput(this)"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="89" class="input-field text-center bd-grade text-sm" oninput="validateWeightInput(this)"></div>
+                                    <div class="col-span-2 flex justify-center"><button onclick="deleteRow(this)" class="btn-delete shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button></div>
+                                </div>
+                                <div class="grid grid-cols-12 gap-2 items-center bd-row">
+                                    <div class="col-span-4"><input type="text" placeholder="Participation" class="input-field text-sm"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="20" class="input-field text-center bd-weight text-sm" oninput="validateWeightInput(this)"></div>
+                                    <div class="col-span-3"><input type="number" placeholder="100" class="input-field text-center bd-grade text-sm" oninput="validateWeightInput(this)"></div>
+                                    <div class="col-span-2 flex justify-center"><button onclick="deleteRow(this)" class="btn-delete shadow-sm"><i class="fas fa-trash-alt text-xs"></i></button></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="calculateBreakdown()" class="btn-calculate w-full py-3.5 rounded-full text-lg shadow-lg hover:shadow-xl transition-all">Compute Final Grade</button>
+                    </div>
+
+                    <!-- Result Display -->
+                    <div id="result-display" class="hidden mt-4 p-4 bg-black text-white rounded-lg text-center relative shadow-lg z-20">
+                         <button onclick="document.getElementById('result-display').classList.add('hidden')" class="absolute top-2 right-3 text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+                         <p id="res-label" class="text-xs uppercase tracking-widest text-gray-400 mb-0">Your GWA</p>
+                         <h3 id="gwa-value" class="text-3xl font-bold text-accent-yellow my-1">1.00</h3>
+                         <p id="gwa-message" class="text-sm mt-0">Slay! ✨</p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Alert -->
+    <div id="custom-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-black/30 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4 transform transition-all scale-100 modal-content border-t-4 border-[#F8E755]">
+            <div class="text-center">
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-yellow-50 mb-4">
+                    <i class="fas fa-info text-[#F8E755] text-xl"></i>
+                </div>
+                <h3 class="text-lg leading-6 font-bold text-gray-900" id="modal-title">Note</h3>
+                <div class="mt-2">
+                    <p class="text-sm text-gray-500" id="modal-message">
+                        Message goes here
+                    </p>
+                </div>
+                <div class="mt-6">
+                    <button type="button" onclick="closeModal()" class="inline-flex justify-center w-full rounded-full border border-transparent shadow-sm px-4 py-3 bg-[#F8E755] text-base font-bold text-gray-900 hover:bg-[#eadd40] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-400 sm:text-sm transition-transform hover:scale-105">
+                        Got it!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Guide Modal -->
+    <div id="user-guide-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-black/30 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4 transform transition-all scale-100 modal-content">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-100 pb-2">
+                <h3 class="text-xl font-bold text-gray-900"><i class="fas fa-book-open text-[#F8E755] mr-2"></i> How it Works</h3>
+                <button onclick="closeUserGuide()" class="text-gray-400 hover:text-gray-600 transition-colors"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div class="space-y-4 text-sm text-gray-600 overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar">
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-1 text-base">1. Calculate GWA Tab</h4>
+                    <p class="leading-relaxed">Calculates your General Weighted Average. Select your grading scale:</p>
+                    <ul class="list-disc pl-5 mt-1 space-y-1">
+                        <li><strong>1.0 Scale:</strong> 1.0 is the highest grade. Passing is typically 3.0.</li>
+                        <li><strong>4.0 Scale:</strong> 4.0 is the highest grade. Passing is typically 1.0.</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-1 text-base">2. Simulator Tab</h4>
+                    <p class="leading-relaxed">Helps you predict if you can reach a target standing (e.g., Dean's Lister). Add your courses and see if your average hits the goal.</p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-1 text-base">3. Calculate Per Course Tab</h4>
+                    <p class="leading-relaxed">Computes your final grade for a single subject based on components (e.g., Quizzes 30%, Midterm 25%). Ensure total weight is 100%.</p>
+                </div>
+            </div>
+
+            <!-- Copyright -->
+            <div class="mt-4 pt-4 border-t border-gray-100 text-center text-xs text-gray-400">
+                (c) 2025 Created by Mj Jersey
+            </div>
+
+            <div class="mt-4">
+                <button type="button" onclick="closeUserGuide()" class="w-full rounded-xl border border-gray-200 py-3 bg-gray-50 text-sm font-bold text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors">
+                    Close Guide
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
